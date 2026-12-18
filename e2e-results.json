@@ -1,0 +1,18 @@
+{
+  "contract": "CAVNRSPDBVSQLVD5ER4DAZRFBCA7NMOHMGI7PD53SYXV2P6HX5WQZ5SH",
+  "network": "testnet",
+  "happy": {
+    "escrow_id": 2,
+    "create_tx": "bd345db499aadaca4fa64bddbec0175e15e366c82d7b554ef479f12ab38dde39",
+    "submit_proof_tx": "db806f65aa8f753336cb0eb571834aa562af723b8ef17c0d7ee54a845e622fbb",
+    "release_tx": "d80189b23fbe259ecaa74822fdcacac7f8dc5f7b047861b2bbf212265cd06ea5",
+    "final_status": "Released"
+  },
+  "refund": {
+    "escrow_id": 3,
+    "create_tx": "a5d88037d3ffd66c2ea7f66e42ec07735a87a652247e94b9ea1e471d5eb10ce7",
+    "refund_tx": "ce1d7da00d20e04c6bbaf0b621d7109429fba7740972cdbe4c4301a2df42bf02",
+    "final_status": "Refunded"
+  },
+  "escrow_count": 4
+}
