@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProofPay Agent Escrow — Stellar testnet</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#131a30; --panel2:#0f1528; --line:#263157;
+    --text:#eef1ff; --muted:#9aa6cc; --accent:#7c5cff; --accent2:#00d4a6;
+    --warn:#ffb020; --bad:#ff5c7a; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#2a1e63 0,transparent 60%),var(--bg);
+    color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 56px}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .brand{display:flex;gap:14px;align-items:center}
+  .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-weight:800;font-size:22px;color:#fff;flex:none}
+  h1{font-size:26px;margin:0;letter-spacing:-.02em}
+  .tag{color:var(--muted);font-size:14px;margin-top:2px}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--muted)}
+  .pill b{color:var(--accent2)}
+  .hero{margin:28px 0 8px}
+  .hero h2{font-size:34px;line-height:1.18;margin:0 0 10px;letter-spacing:-.02em}
+  .hero h2 span{background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);max-width:720px;margin:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;min-width:0}
+  .card h3{margin:0 0 4px;font-size:16px}
+  .card .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed var(--line);font-size:13.5px}
+  .row:first-of-type{border-top:none}
+  .row .k{color:var(--muted);flex:none}
+  .row .v{text-align:right;min-width:0}
+  a{color:#a99bff;text-decoration:none}
+  a:hover{text-decoration:underline}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .b-released{background:rgba(0,212,166,.15);color:var(--accent2)}
+  .b-funded{background:rgba(255,176,32,.15);color:var(--warn)}
+  .b-proof{background:rgba(124,92,255,.18);color:#b7a8ff}
+  .b-refunded{background:rgba(255,92,122,.15);color:var(--bad)}
+  button{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 16px;
+    font-size:14px;font-weight:600;cursor:pointer}
+  button:hover{filter:brightness(1.12)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  textarea{width:100%;background:#0a0f20;border:1px solid var(--line);border-radius:10px;color:var(--text);
+    padding:11px;font-size:13.5px;min-height:64px;resize:vertical;font-family:inherit}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:22px}
+  .step{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .step .n{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;
+    display:grid;place-items:center;font-size:14px;margin-bottom:10px}
+  .step h4{margin:0 0 6px;font-size:15px}
+  .step p{margin:0;color:var(--muted);font-size:13.5px}
+  .result{margin-top:12px;font-size:13.5px;min-height:22px}
+  .ok{color:var(--accent2);font-weight:700}
+  .no{color:var(--bad);font-weight:700}
+  footer{margin-top:34px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+  .txlist a{display:block;padding:7px 0;border-top:1px dashed var(--line);font-size:13px}
+  .txlist a:first-child{border-top:none}
+  .txlist .st{float:right;color:var(--muted);font-size:12px}
+  @media (max-width:560px){.hero h2{font-size:27px}h1{font-size:22px}.wrap{padding:20px 14px 44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">P</div>
+      <div>
+        <h1>ProofPay Agent Escrow</h1>
+        <div class="tag">Proof-gated settlement for AI-agent commerce</div>
+      </div>
+    </div>
+    <div class="pill">Stellar <b>testnet</b> · Soroban · live contract</div>
+  </header>
+
+  <section class="hero">
+    <h2>x402 pays for a request.<br><span>ProofPay locks funds for a proven result.</span></h2>
+    <p>A buyer agent locks payment in a Soroban contract, committing to the SHA-256 hash of the
+       expected proof. The seller submits matching proof; only then can funds be released.
+       Miss the deadline and the buyer refunds in full — no pay-first risk, no manual dispute.</p>
+  </section>
+
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h4>Lock</h4>
+      <p>Buyer calls <span class="mono">create_escrow</span>: tokens move into the contract with a proof-hash commitment and deadline.</p></div>
+    <div class="step"><div class="n">2</div><h4>Prove</h4>
+      <p>Seller calls <span class="mono">submit_proof</span>. The hash must equal the commitment or the contract rejects it.</p></div>
+    <div class="step"><div class="n">3</div><h4>Release</h4>
+      <p>Buyer calls <span class="mono">release</span>; the contract pays the seller. Double-spend is impossible.</p></div>
+    <div class="step"><div class="n">4</div><h4>Refund</h4>
+      <p>No release before the deadline? Buyer calls <span class="mono">refund</span> and recovers everything.</p></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Live contract</h3>
+      <div class="sub">Deployed and verified on Stellar testnet, 18 Dec 2026.</div>
+      <div class="row"><span class="k">Contract</span><span class="v mono" id="contractId">CAVNRSPDBVSQLVD5ER4DAZRFBCA7NMOHMGI7PD53SYXV2P6HX5WQZ5SH</span></div>
+      <div class="row"><span class="k">Buyer agent</span><span class="v mono">GCOOTF4E…ZKJ3W</span></div>
+      <div class="row"><span class="k">Seller agent</span><span class="v mono">GDFRYI6Z…ZQH3I</span></div>
+      <div class="row"><span class="k">Asset</span><span class="v">Native XLM via SAC (any SAC token works)</span></div>
+      <p style="margin:14px 0 0">
+        <a href="https://stellar.expert/explorer/testnet/contract/CAVNRSPDBVSQLVD5ER4DAZRFBCA7NMOHMGI7PD53SYXV2P6HX5WQZ5SH" target="_blank" rel="noopener"><button>View on Stellar Expert</button></a>
+        <button class="ghost" id="copyBtn" type="button">Copy contract ID</button>
+      </p>
+      <div class="result" id="copyResult"></div>
+    </div>
+
+    <div class="card">
+      <h3>Escrow #0 — completed</h3>
+      <div class="sub">Full happy path executed on-chain.</div>
+      <div class="row"><span class="k">Amount</span><span class="v">10 XLM (testnet)</span></div>
+      <div class="row"><span class="k">Status</span><span class="v"><span class="badge b-released">Released</span></span></div>
+      <div class="row"><span class="k">Proof hash</span><span class="v mono">dfb6a6bb…b5c45b8</span></div>
+      <div class="txlist" style="margin-top:10px">
+        <a href="https://stellar.expert/explorer/testnet/tx/140aa6e7316313fa5d7d59f8c89b8ea100fee405b3cea5f06b5484094dd6b263" target="_blank" rel="noopener">create_escrow — locks 10 XLM<span class="st" data-tx="140aa6e7316313fa5d7d59f8c89b8ea100fee405b3cea5f06b5484094dd6b263">view tx ↗</span></a>
+        <a href="https://stellar.expert/explorer/testnet/tx/1f82603929c606c04bd2489e62d6f669115e89ac88a5351481ff52ebf1b94a8d" target="_blank" rel="noopener">submit_proof — hash matches<span class="st" data-tx="1f82603929c606c04bd2489e62d6f669115e89ac88a5351481ff52ebf1b94a8d">view tx ↗</span></a>
+        <a href="https://stellar.expert/explorer/testnet/tx/949143f60f18d2300393ea9d317f26f0bea02bc2982a12e82e990f5b5104f07e" target="_blank" rel="noopener">release — seller paid<span class="st" data-tx="949143f60f18d2300393ea9d317f26f0bea02bc2982a12e82e990f5b5104f07e">view tx ↗</span></a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Escrow #1 — funded demo</h3>
+      <div class="sub">Locked and waiting for proof, exactly as a judge can inspect.</div>
+      <div class="row"><span class="k">Amount</span><span class="v">10 XLM (testnet)</span></div>
+      <div class="row"><span class="k">Status</span><span class="v"><span class="badge b-funded">Funded</span></span></div>
+      <div class="row"><span class="k">Proof hash</span><span class="v mono">dfb6a6bb…b5c45b8</span></div>
+      <div class="txlist" style="margin-top:10px">
+        <a href="https://stellar.expert/explorer/testnet/tx/714e2e77df3711a0c6b28784b61c5de715eeb689c75a4ef5cb8ad17ccac5a1f7" target="_blank" rel="noopener">create_escrow — locks 10 XLM<span class="st" data-tx="714e2e77df3711a0c6b28784b61c5de715eeb689c75a4ef5cb8ad17ccac5a1f7">view tx ↗</span></a>
+      </div>
+      <p style="margin:14px 0 0"><button class="ghost" id="refreshBtn" type="button">Refresh tx status from Horizon</button></p>
+      <div class="result" id="refreshResult"></div>
+    </div>
+
+    <div class="card">
+      <h3>Verify a proof yourself</h3>
+      <div class="sub">SHA-256 runs locally in your browser. The demo proof below matches escrow #0/#1.</div>
+      <textarea id="proofText">ProofPay demo proof: agent delivered dataset v1, sha256 committed</textarea>
+      <p style="margin:12px 0 0"><button id="verifyBtn" type="button">Hash &amp; compare with on-chain commitment</button></p>
+      <div class="result" id="verifyResult"></div>
+      <div class="mono" id="verifyHash" style="color:var(--muted)"></div>
+    </div>
+  </div>
+
+  <footer>
+    Honest scope: proof verification is hash-commitment based — the contract enforces that submitted
+    proof matches the hash committed at funding time. Signed-verifier attestations and ZK proofs are
+    roadmap, not claimed. Testnet only; no mainnet deployment yet.
+    Run it yourself: <span class="mono">cargo test</span> ·
+    <span class="mono">python scripts/verifier.py --escrow 0 --proof-text "…"</span> ·
+    <span class="mono">python scripts/e2e_testnet.py</span>
+  </footer>
+</div>
+
+<script>
+const COMMITMENT = "dfb6a6bb56501eb03c7389d74475c874f2197ee2882bb2503d07117efb5c45b8";
+
+async function refreshTx() {
+  const els = document.querySelectorAll("[data-tx]");
+  let ok = 0;
+  for (const el of els) {
+    try {
+      const r = await fetch("https://horizon-testnet.stellar.org/transactions/" + el.dataset.tx);
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      el.textContent = d.successful ? "successful · ledger " + d.ledger : "failed";
+      if (d.successful) ok++;
+    } catch (e) {
+      el.textContent = "open explorer ↗";
+    }
+  }
+  return ok + "/" + els.length + " transactions successful on Horizon testnet";
+}
+
+document.getElementById("refreshBtn").addEventListener("click", async () => {
+  const out = document.getElementById("refreshResult");
+  out.textContent = "Checking Horizon…";
+  out.textContent = await refreshTx();
+});
+
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const out = document.getElementById("copyResult");
+  try {
+    await navigator.clipboard.writeText(document.getElementById("contractId").textContent.trim());
+    out.innerHTML = '<span class="ok">Contract ID copied.</span>';
+  } catch (e) {
+    out.innerHTML = '<span class="no">Copy blocked by browser — select the ID manually.</span>';
+  }
+});
+
+document.getElementById("verifyBtn").addEventListener("click", async () => {
+  const text = document.getElementById("proofText").value;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  document.getElementById("verifyHash").textContent = "sha256: " + hex;
+  document.getElementById("verifyResult").innerHTML = hex === COMMITMENT
+    ? '<span class="ok">Match — this proof satisfies the on-chain commitment.</span>'
+    : '<span class="no">No match — the contract would reject this proof (ProofMismatch).</span>';
+});
+
+refreshTx();
+</script>
+</body>
+</html>
