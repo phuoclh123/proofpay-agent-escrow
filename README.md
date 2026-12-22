@@ -202,8 +202,8 @@ conditional settlement without manual disputes for verifiable tasks.
 
 x402-style payment lets agents pay per request. ProofPay adds the missing
 condition: **pay for a proven result, refund if it never arrives.**
-Hash commitment plus signed verifier attestation (buyer-policy layer) are
-implemented; ZK proofs are roadmap, not claimed.
+Hash commitment plus signed verifier attestation verified in-contract (v2)
+are implemented; ZK proofs are roadmap, not claimed.
 
 ## Demo video
 
