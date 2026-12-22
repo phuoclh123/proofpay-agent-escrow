@@ -11,10 +11,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32v1-none
+      # soroban-sdk 30's build script refuses to compile without a
+      # Stellar CLI of its own major version (or later) on PATH.
+      - name: Install Stellar CLI
+        uses: stellar/stellar-cli@v30.0.1
+      - name: Stellar CLI version
+        run: stellar --version
+      - name: Build WASM
+        run: stellar contract build
       - name: Unit tests (14)
         run: cargo test
-      - name: Build WASM
-        run: cargo build --target wasm32v1-none --release -p proofpay-escrow
       - name: WASM hash vs deployment record
         run: |
           built=$(sha256sum target/wasm32v1-none/release/proofpay_escrow.wasm | cut -d' ' -f1)
