@@ -19,12 +19,12 @@ jobs:
         run: stellar --version
       - name: Build WASM
         run: stellar contract build
-      - name: Unit tests (14)
+      - name: Unit tests (17)
         run: cargo test
       - name: WASM hash vs deployment record
         run: |
           built=$(sha256sum target/wasm32v1-none/release/proofpay_escrow.wasm | cut -d' ' -f1)
-          recorded=$(python3 -c "import json;print(json.load(open('deployment.json'))['wasm_hash'])")
+          recorded=$(python3 -c "import json;print(json.load(open('deployment-v2.json'))['wasm_hash'])")
           echo "built=$built recorded=$recorded"
           test "$built" = "$recorded" || echo "::warning::WASM differs from deployed hash (toolchain drift); see scripts/verify_wasm.py"
   python-checks:
@@ -37,6 +37,6 @@ jobs:
       - run: pip install stellar-sdk requests
       - name: Syntax + offline P0 tests
         run: |
-          python -m py_compile sdk/proofpay.py scripts/seller_api.py scripts/verifier_attestation.py scripts/judge_demo.py scripts/verify_wasm.py
+          python -m py_compile sdk/proofpay.py scripts/seller_api.py scripts/verifier_attestation.py scripts/judge_demo.py scripts/verify_wasm.py scripts/attested_demo.py scripts/usdc_demo.py
           python scripts/test_p0_offline.py
           python scripts/agent_trade.py > /dev/null
