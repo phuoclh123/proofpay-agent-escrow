@@ -1,0 +1,67 @@
+{
+  "honesty": "Deterministic policy scripts, not autonomous LLM agents. Fresh disposable testnet wallets; settlement txs are real.",
+  "contract": "CAVNRSPDBVSQLVD5ER4DAZRFBCA7NMOHMGI7PD53SYXV2P6HX5WQZ5SH",
+  "buyer": "GBI62CAHF2IGF7VBRH77LOBSDZEJA3RE4MPOQW6WZMDUQMF5SMB6FJDO",
+  "seller": "GAHZD63KIMOWBFF46AR6V54XWCRVWUUQSWZMWKAG4PLG5ZYOKCLDQASF",
+  "verifier": "GDTXP3DOIPJ55W5UGVL4KKYVOLQCQE3E24U7XRVS5EMDLM7PF4B7G3V3",
+  "manifest": {
+    "seller": "proofpay-demo-seller",
+    "service": "dataset procurement",
+    "schema": "dataset-v1",
+    "price_stroops": 10000000,
+    "asset": "XLM",
+    "proof_type": "sha256-commitment",
+    "dataset_sha256": "91439b016693fdb128c7e185fa5945ee124d258046477ece67b7c9e79fc10363",
+    "generated_at": 1797915728,
+    "endpoints": {
+      "preview": "http://127.0.0.1:8791/dataset/preview",
+      "dataset": "http://127.0.0.1:8791/dataset"
+    },
+    "settlement": "ProofPay escrow on Stellar testnet; seller submits dataset_sha256 as proof, buyer releases after checks",
+    "honesty": "Demo seller with deterministic sample rows; no third-party marketplace or revenue claim."
+  },
+  "attestation": {
+    "type": "proofpay-verifier-attestation/v1",
+    "verifier": "GDTXP3DOIPJ55W5UGVL4KKYVOLQCQE3E24U7XRVS5EMDLM7PF4B7G3V3",
+    "dataset_sha256": "91439b016693fdb128c7e185fa5945ee124d258046477ece67b7c9e79fc10363",
+    "escrow_terms": {
+      "escrow_id": 6,
+      "amount_stroops": 10000000,
+      "asset": "XLM"
+    },
+    "checks": {
+      "schema_matches": true,
+      "fresh": true,
+      "min_rows": true,
+      "row_fields_complete": true,
+      "prices_positive": true
+    },
+    "verdict": "pass",
+    "attested_at": 1797915738,
+    "signature_hex": "4438fc1f63b98c87ffb4710afa30a496610b3d63b0cc7d162b00bff69c5cccf63729b23e08a213fc787f61ebb69dc96ef304be69013a14cb0e7c41c540d52603"
+  },
+  "release_path": {
+    "escrow_id": 6,
+    "create_tx": "099d02ec26265a68a4ea7bdddd77601cc8e38ed9a54c4b1babc06e95b998979e",
+    "submit_proof_tx": "c4d86f1e77838ce47af83e8ff64ba6419eba84cb36832db57eb2b58528aee298",
+    "release_tx": "612d22e9ac96b556501c0e69ef510908c15fa9064eaf4277d0b662e461d3f392",
+    "final_status": "Released"
+  },
+  "refund_path": {
+    "escrow_id": 7,
+    "create_tx": "26a017dbf596dcd579c367a38e2fd3e595813ce4c046a9dc66611b470b9f60a4",
+    "refund_tx": "5b36991030f87167e4488f04618c96e1252e5f5d83be053b22c351d221322147",
+    "final_status": "Refunded"
+  },
+  "sac_path": {
+    "asset": "PPUSD (project-issued test asset, not Circle USDC)",
+    "issuer": "GASGOGAXKKTRU46FVK7IJJASNMNH5QETE7OJ47CCYNQ44JL7XXGCM2U4",
+    "sac_contract": "CBRD6FUAKNJYXUNTKDKWOIHEZRCBQ7AD2CTRN5Y3M6M3OP4RYT5P36TQ",
+    "escrow_id": 8,
+    "create_tx": "9d4ed875a21e3072dfe4a480822203400632e4fbade057a07dc660f0af84904f",
+    "submit_proof_tx": "36274c4854c20bbd48cef6f2d254f03a0aa6e9c1467ecd22659475be4bcc7e17",
+    "release_tx": "5caa3a159bb497b19cf80be68b8b75460395bebdf2656a9f7302072e39902dca",
+    "final_status": "Released",
+    "note": "Same token parameter a USDC SAC escrow uses; Circle testnet USDC faucet is not automated, so no USDC claim is made."
+  }
+}

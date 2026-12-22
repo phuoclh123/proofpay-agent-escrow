@@ -19,7 +19,9 @@ manual marketplace dispute for machine-verifiable work.
 | Release path | Escrow #0: create → submit_proof → release, seller paid 10 XLM testnet |
 | Refund path | Escrow #3: deadline passed → buyer refunded 1 XLM testnet (`ce1d7da0…bf02`) |
 | Agent decision transcript | `python3 scripts/agent_trade.py` → `docs/agent-trade-transcript.json` |
-| Tests / reproduction | `cargo test` (3 tests) + read-only `scripts/verifier.py` + `scripts/e2e_testnet.py` |
+| Judge Mode (browser) | Live UI button: disposable wallets + Friendbot → new escrow create/proof/release |
+| Judge demo (1 command) | `make judge-demo` — fresh wallets, seller HTTP API, signed attestation, release escrow #6, refund escrow #7, SAC escrow #8 (`docs/judge-demo-transcript.json`) |
+| Tests / reproduction | `cargo test` (14 tests) + `scripts/test_p0_offline.py` + CI + `scripts/verify_wasm.py` |
 
 ## Problem → solution
 
@@ -38,10 +40,13 @@ then settles or refunds by contract rules.
    freshness, proof type and ETA; seller accepts only above its floor; buyer
    recomputes SHA-256 before release. These are deterministic policy agents,
    **not autonomous LLM agents**.
-3. **External truth layer (roadmap, not claimed):** whether a dataset is
-   accurate/valuable still needs sampling, signed verifier attestations,
-   reputation, or ZK. A matching hash proves commitment consistency, not
-   dataset quality by itself.
+3. **External truth layer (signed attestation implemented, buyer-policy):**
+   `scripts/verifier_attestation.py` checks schema/freshness/rows/sample and
+   signs an Ed25519 attestation binding dataset hash + escrow terms; buyer
+   verifies signature before release, tampering is rejected (offline tests).
+   Dataset *truth* beyond those checks still needs sampling, quorum
+   verifiers, reputation, or ZK — roadmap, not claimed. A matching hash
+   alone proves commitment consistency, not dataset quality.
 
 ## First market scenario (illustrative, not revenue evidence)
 
@@ -94,7 +99,7 @@ Prerequisites: Rust stable + `wasm32v1-none` target, Stellar CLI 30.x
 
 ```bash
 rustup target add wasm32v1-none
-cargo test                 # 3 tests: happy path, refund, rejection guards
+cargo test                 # 14 tests: happy/refund, auth, replay, boundaries, isolation
 stellar contract build     # -> target/wasm32v1-none/release/proofpay_escrow.wasm
 ```
 
@@ -149,11 +154,13 @@ Requires the author's testnet identities; judges without keys can rely on
 
 ## Honest scope / WIP
 
-- Proof verification is hash-commitment based: the contract enforces that
-  submitted proof matches the hash committed at funding time. Richer
-  verifier attestations (signed verifier, ZK) are roadmap, not claimed.
-- Demo asset is testnet XLM via the native Stellar Asset Contract; any SAC
-  token (e.g. USDC) works through the same `token` parameter.
+- Contract verification is hash-commitment based; signed verifier
+  attestation is implemented in the buyer-policy layer (not in-contract).
+  ZK / quorum verifiers are roadmap, not claimed.
+- Assets proven: native XLM SAC and PPUSD test-asset SAC (judge-demo `--sac`).
+  PPUSD is project-issued for the test and is **not Circle USDC**; a USDC
+  escrow uses the identical `token` parameter once funded via Circle faucet,
+  which is not automated here, so no USDC settlement is claimed.
 - No marketplace, dispute arbitration, or mainnet deployment yet.
 
 ## Why Stellar
@@ -186,10 +193,38 @@ conditional settlement without manual disputes for verifiable tasks.
 
 x402-style payment lets agents pay per request. ProofPay adds the missing
 condition: **pay for a proven result, refund if it never arrives.**
-Hash-commitment verification is the first primitive; signed verifier
-attestations and ZK proofs are roadmap, not claimed.
+Hash commitment plus signed verifier attestation (buyer-policy layer) are
+implemented; ZK proofs are roadmap, not claimed.
 
 ## Demo video
 
 `demo-proofpay-90s.mp4` in this repository: a 90-second captioned walkthrough
 of the dataset purchase, proof verification, release, and refund branch.
+
+## P0 upgrade (22/12/2026) — judge-transactable, observable, attestable
+
+- **Judge Mode in the live UI:** disposable in-browser buyer/seller wallets,
+  Friendbot funding, then a brand-new escrow on the deployed contract
+  (create → submit_proof → release) with explorer links. Verified headlessly
+  with the same Stellar JS SDK bundle (escrow #10 settled).
+- **One-command judge demo:** `make judge-demo` (fresh wallets, no author
+  keys). Buyer fetches the seller discovery manifest
+  (`/.well-known/agent-payments.json`) and preview over real HTTP from
+  `scripts/seller_api.py`, checks schema/freshness/price, locks funds
+  committing to the manifest dataset hash, seller delivers the full dataset
+  and submits proof, verifier signs an Ed25519 attestation, buyer verifies
+  signature + hash, then releases. Refund branch and a non-native SAC escrow
+  run in the same command. Latest run: release escrow #6
+  (`612d22e9ac96b556…`), refund escrow #7
+  (`5b36991030f87167…`), SAC escrow #8 in PPUSD test asset
+  (`5caa3a159bb497b1…`). Full record: `docs/judge-demo-transcript.json`.
+- **Minimal Python SDK:** `sdk/proofpay.py` — `create_escrow`,
+  `submit_proof`, `release`, `refund`, `get_escrow`, Friendbot funding,
+  trustline/payment and SAC deployment helpers; keys stay with the caller.
+- **Hardening:** 14 contract unit tests, GitHub Actions CI (cargo test +
+  WASM build + offline Python tests), `docs/THREAT-MODEL.md`, and
+  `scripts/verify_wasm.py` (local build hash == deployment record == live
+  contract instance WASM hash; upload tx successful on Horizon).
+
+Honesty unchanged: deterministic policy scripts, not autonomous LLM agents;
+demo seller with sample rows; no user/revenue/traction claim; testnet only.

@@ -87,3 +87,153 @@ fn wrong_proof_and_early_release_rejected() {
     assert!(client.try_release(&buyer, &id).is_err());
     assert!(client.try_refund(&buyer, &id).is_err());
 }
+
+// ---- P0 hardening tests (22/12/2026) ----
+
+#[test]
+fn invalid_amount_rejected() {
+    let (env, buyer, seller, token_addr, _cid, client) = setup();
+    let deadline = env.ledger().timestamp() + 3600;
+    assert_eq!(
+        client.try_create_escrow(&buyer, &seller, &token_addr, &0, &proof_hash(&env), &deadline),
+        Err(Ok(Error::InvalidAmount))
+    );
+    assert_eq!(
+        client.try_create_escrow(&buyer, &seller, &token_addr, &-5, &proof_hash(&env), &deadline),
+        Err(Ok(Error::InvalidAmount))
+    );
+}
+
+#[test]
+fn past_or_current_deadline_rejected() {
+    let (env, buyer, seller, token_addr, _cid, client) = setup();
+    let now = env.ledger().timestamp();
+    assert_eq!(
+        client.try_create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &now),
+        Err(Ok(Error::InvalidDeadline))
+    );
+    assert_eq!(
+        client.try_create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &(now - 1)),
+        Err(Ok(Error::InvalidDeadline))
+    );
+}
+
+#[test]
+fn unknown_escrow_not_found() {
+    let (_env, buyer, _seller, _token, _cid, client) = setup();
+    assert_eq!(client.try_get_escrow(&999), Err(Ok(Error::NotFound)));
+    assert_eq!(client.try_release(&buyer, &999), Err(Ok(Error::NotFound)));
+    assert_eq!(client.try_refund(&buyer, &999), Err(Ok(Error::NotFound)));
+}
+
+#[test]
+fn only_seller_can_submit_proof() {
+    let (env, buyer, seller, token_addr, _cid, client) = setup();
+    let deadline = env.ledger().timestamp() + 3600;
+    let id = client.create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline);
+    // Buyer (or anyone else) submitting proof is unauthorized.
+    assert_eq!(
+        client.try_submit_proof(&buyer, &id, &proof_hash(&env)),
+        Err(Ok(Error::Unauthorized))
+    );
+    assert_eq!(client.get_escrow(&id).status, Status::Funded);
+}
+
+#[test]
+fn only_buyer_can_release_or_refund() {
+    let (env, buyer, seller, token_addr, _cid, client) = setup();
+    let deadline = env.ledger().timestamp() + 3600;
+    let id = client.create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline);
+    client.submit_proof(&seller, &id, &proof_hash(&env));
+    assert_eq!(client.try_release(&seller, &id), Err(Ok(Error::Unauthorized)));
+    env.ledger().set_timestamp(deadline + 1);
+    assert_eq!(client.try_refund(&seller, &id), Err(Ok(Error::Unauthorized)));
+}
+
+#[test]
+fn double_release_and_replay_rejected() {
+    let (env, buyer, seller, token_addr, _cid, client) = setup();
+    let deadline = env.ledger().timestamp() + 3600;
+    let id = client.create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline);
+    client.submit_proof(&seller, &id, &proof_hash(&env));
+    // Replay submit_proof after ProofSubmitted.
+    assert_eq!(
+        client.try_submit_proof(&seller, &id, &proof_hash(&env)),
+        Err(Ok(Error::WrongStatus))
+    );
+    client.release(&buyer, &id);
+    assert_eq!(client.try_release(&buyer, &id), Err(Ok(Error::WrongStatus)));
+    env.ledger().set_timestamp(deadline + 1);
+    assert_eq!(client.try_refund(&buyer, &id), Err(Ok(Error::WrongStatus)));
+}
+
+#[test]
+fn refund_at_exact_deadline_rejected_then_allowed() {
+    let (env, buyer, seller, token_addr, _cid, client) = setup();
+    let deadline = env.ledger().timestamp() + 3600;
+    let id = client.create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline);
+    env.ledger().set_timestamp(deadline);
+    assert_eq!(client.try_refund(&buyer, &id), Err(Ok(Error::NotExpired)));
+    env.ledger().set_timestamp(deadline + 1);
+    client.refund(&buyer, &id);
+    assert_eq!(client.get_escrow(&id).status, Status::Refunded);
+}
+
+#[test]
+fn refund_after_proof_submitted_past_deadline() {
+    // Buyer never releases even though proof arrived: refund still works,
+    // seller cannot force release. (Known buyer-griefing limit, see threat model.)
+    let (env, buyer, seller, token_addr, contract_id, client) = setup();
+    let token_client = token::Client::new(&env, &token_addr);
+    let deadline = env.ledger().timestamp() + 3600;
+    let id = client.create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline);
+    client.submit_proof(&seller, &id, &proof_hash(&env));
+    env.ledger().set_timestamp(deadline + 1);
+    client.refund(&buyer, &id);
+    assert_eq!(token_client.balance(&contract_id), 0);
+    assert_eq!(token_client.balance(&seller), 0);
+}
+
+#[test]
+fn escrow_ids_increment_and_isolate() {
+    let (env, buyer, seller, token_addr, contract_id, client) = setup();
+    let token_client = token::Client::new(&env, &token_addr);
+    let deadline = env.ledger().timestamp() + 3600;
+    let a = client.create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline);
+    let b = client.create_escrow(&buyer, &seller, &token_addr, &2000, &proof_hash(&env), &deadline);
+    assert_eq!((a, b, client.escrow_count()), (0, 1, 2));
+    client.submit_proof(&seller, &a, &proof_hash(&env));
+    client.release(&buyer, &a);
+    // Escrow b untouched by a's release.
+    assert_eq!(client.get_escrow(&b).status, Status::Funded);
+    assert_eq!(token_client.balance(&contract_id), 2000);
+    assert_eq!(token_client.balance(&seller), 1000);
+}
+
+#[test]
+fn escrow_fields_recorded_exactly() {
+    let (env, buyer, seller, token_addr, _cid, client) = setup();
+    let deadline = env.ledger().timestamp() + 7200;
+    let id = client.create_escrow(&buyer, &seller, &token_addr, &123_456, &proof_hash(&env), &deadline);
+    let e = client.get_escrow(&id);
+    assert_eq!(e.buyer, buyer);
+    assert_eq!(e.seller, seller);
+    assert_eq!(e.token, token_addr);
+    assert_eq!(e.amount, 123_456);
+    assert_eq!(e.deadline, deadline);
+    assert_eq!(e.proof_hash, proof_hash(&env));
+}
+
+#[test]
+fn release_pays_exact_amount_not_more() {
+    let (env, buyer, seller, token_addr, contract_id, client) = setup();
+    let token_client = token::Client::new(&env, &token_addr);
+    let deadline = env.ledger().timestamp() + 3600;
+    // Two escrows; releasing one must not drain the other.
+    let a = client.create_escrow(&buyer, &seller, &token_addr, &777, &proof_hash(&env), &deadline);
+    let _b = client.create_escrow(&buyer, &seller, &token_addr, &333, &proof_hash(&env), &deadline);
+    client.submit_proof(&seller, &a, &proof_hash(&env));
+    client.release(&buyer, &a);
+    assert_eq!(token_client.balance(&seller), 777);
+    assert_eq!(token_client.balance(&contract_id), 333);
+}

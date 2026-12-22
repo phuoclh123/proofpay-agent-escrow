@@ -108,6 +108,19 @@
   <div><b>Selected: dataset-v1 seller</b><p>10 XLM, fresh 2h, required schema, SHA-256 commitment, ETA 15 min. Seller floor 9 XLM → accepts.</p></div>
   <div><b>Rejected: premium-slow</b><p>14 XLM over budget and ETA 180 min.</p></div></div>
   <p style="color:var(--muted)"><b>Three verification layers:</b> 1) Soroban enforces roles, deadline, status and exact hash equality. 2) Buyer policy checks schema, freshness, ETA and recomputes SHA-256. 3) Dataset truth/quality still needs sampling, signed verifier, reputation or ZK — roadmap, not claimed.</p></section>
+
+  <section class="card scenario" aria-label="Judge Mode">
+    <h3>Judge Mode — create your own escrow now (testnet)</h3>
+    <div class="sub">Generates disposable buyer/seller wallets <b>in your browser</b>, funds them via Friendbot,
+    then runs a brand-new 1 XLM escrow on the live contract: create → submit proof → release.
+    Keys never leave this page. Testnet only — discard after use, never reuse for mainnet.
+    Prefer a terminal? One command does the same plus refund + SAC asset:
+    <span class="mono">make judge-demo</span></div>
+    <div class="controls"><button id="judgeRun" type="button">Run Judge Mode (new escrow)</button>
+    <span id="judgeStatus" class="result"></span></div>
+    <div class="mono" id="judgeLog" style="white-space:pre-wrap;color:var(--muted);margin-top:10px"></div>
+  </section>
+
   <section class="card scenario" aria-label="Interactive dataset purchase replay">
     <h3>Watch one observable trade: Buyer Agent buys a dataset</h3>
     <div class="sub">Interactive replay of real Stellar testnet escrow #0, followed by the real refund branch in escrow #3. The buyer/seller roles were scripted testnet wallets, not autonomous AI agents; every settlement step below links to its actual transaction.</div>
@@ -134,7 +147,7 @@
       <div><b>Seller agents</b><p>See funded commitment before delivering work, instead of trusting an invoice.</p></div>
       <div><b>Agent marketplaces</b><p>Embed conditional settlement without building manual dispute operations for verifiable tasks.</p></div>
     </div>
-    <p style="color:var(--muted)">Why now: x402-style payment makes agents able to pay per request; ProofPay adds the missing condition — pay for a proven result, refund if it never arrives. Hash commitment is the first verification primitive; signed verifier attestations and ZK are roadmap, not claimed.</p>
+    <p style="color:var(--muted)">Why now: x402-style payment makes agents able to pay per request; ProofPay adds the missing condition — pay for a proven result, refund if it never arrives. Hash commitment plus signed verifier attestation (buyer-policy layer) are implemented; ZK is roadmap, not claimed.</p>
   </section>
 
   <div class="grid">
@@ -202,14 +215,15 @@
 
   <footer>
     Honest scope: proof verification is hash-commitment based — the contract enforces that submitted
-    proof matches the hash committed at funding time. Signed-verifier attestations and ZK proofs are
-    roadmap, not claimed. Testnet only; no mainnet deployment yet.
+    proof matches the hash committed at funding time. Signed-verifier attestation is implemented in the buyer policy layer
+    (scripts/verifier_attestation.py, judge-demo); ZK proofs are roadmap, not claimed. Testnet only; no mainnet deployment yet.
     Run it yourself: <span class="mono">cargo test</span> ·
     <span class="mono">python scripts/verifier.py --escrow 0 --proof-text "…"</span> ·
     <span class="mono">python scripts/e2e_testnet.py</span>
   </footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.5.0/dist/stellar-sdk.min.js"></script>
 <script>
 const COMMITMENT = "dfb6a6bb56501eb03c7389d74475c874f2197ee2882bb2503d07117efb5c45b8";
 
@@ -269,6 +283,79 @@ document.getElementById("resetSteps").addEventListener("click",()=>{ stepIndex=0
 renderSteps();
 
 refreshTx();
+
+// ---- Judge Mode: disposable in-browser wallets, real testnet escrow ----
+const judgeLog = (m) => { document.getElementById("judgeLog").textContent += m + "\n"; };
+async function judgeInvoke(server, contract, signer, fn, args) {
+  const acct = await server.getAccount(signer.publicKey());
+  let tx = new StellarSdk.TransactionBuilder(acct, { fee: "100000", networkPassphrase: StellarSdk.Networks.TESTNET })
+    .addOperation(contract.call(fn, ...args)).setTimeout(180).build();
+  tx = await server.prepareTransaction(tx);
+  tx.sign(signer);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "ERROR") throw new Error(fn + " rejected: " + JSON.stringify(sent.errorResult));
+  for (let i = 0; i < 40; i++) {
+    const got = await server.getTransaction(sent.hash);
+    if (got.status === "SUCCESS") return sent.hash;
+    if (got.status === "FAILED") throw new Error(fn + " failed on-chain: " + sent.hash);
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  throw new Error(fn + " timeout: " + sent.hash);
+}
+document.getElementById("judgeRun").addEventListener("click", async () => {
+  const btn = document.getElementById("judgeRun");
+  const status = document.getElementById("judgeStatus");
+  btn.disabled = true;
+  document.getElementById("judgeLog").textContent = "";
+  try {
+    if (typeof StellarSdk === "undefined") throw new Error("Stellar SDK CDN blocked — use `make judge-demo` instead.");
+    const server = new StellarSdk.rpc.Server("https://soroban-testnet.stellar.org");
+    const contract = new StellarSdk.Contract("CAVNRSPDBVSQLVD5ER4DAZRFBCA7NMOHMGI7PD53SYXV2P6HX5WQZ5SH");
+    const buyer = StellarSdk.Keypair.random(), seller = StellarSdk.Keypair.random();
+    judgeLog("buyer  " + buyer.publicKey());
+    judgeLog("seller " + seller.publicKey());
+    status.textContent = "Funding via Friendbot…";
+    for (const kp of [buyer, seller]) {
+      const r = await fetch("https://friendbot.stellar.org?addr=" + kp.publicKey());
+      if (!r.ok && r.status !== 400) throw new Error("Friendbot HTTP " + r.status);
+    }
+    const proofText = "ProofPay judge-mode proof " + new Date().toISOString();
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(proofText)));
+    const nativeSac = StellarSdk.Asset.native().contractId(StellarSdk.Networks.TESTNET);
+    const addr = (pk) => new StellarSdk.Address(pk).toScVal();
+    status.textContent = "Creating escrow (locking 1 XLM)…";
+    const createTx = await judgeInvoke(server, contract, buyer, "create_escrow", [
+      addr(buyer.publicKey()), addr(seller.publicKey()), addr(nativeSac),
+      StellarSdk.nativeToScVal(10000000n, { type: "i128" }),
+      StellarSdk.nativeToScVal(digest, { type: "bytes" }),
+      StellarSdk.nativeToScVal(BigInt(Math.floor(Date.now() / 1000) + 3600), { type: "u64" }),
+    ]);
+    judgeLog("create_escrow  https://stellar.expert/explorer/testnet/tx/" + createTx);
+    // escrow id = escrow_count - 1 (simulate read)
+    const acct = await server.getAccount(buyer.publicKey());
+    const simTx = new StellarSdk.TransactionBuilder(acct, { fee: "100000", networkPassphrase: StellarSdk.Networks.TESTNET })
+      .addOperation(contract.call("escrow_count")).setTimeout(60).build();
+    const sim = await server.simulateTransaction(simTx);
+    const escrowId = BigInt(StellarSdk.scValToNative(sim.result.retval)) - 1n;
+    judgeLog("escrow id      #" + escrowId.toString());
+    status.textContent = "Seller submitting proof…";
+    const proofTx = await judgeInvoke(server, contract, seller, "submit_proof", [
+      addr(seller.publicKey()), StellarSdk.nativeToScVal(escrowId, { type: "u64" }),
+      StellarSdk.nativeToScVal(digest, { type: "bytes" }),
+    ]);
+    judgeLog("submit_proof   https://stellar.expert/explorer/testnet/tx/" + proofTx);
+    status.textContent = "Buyer releasing…";
+    const releaseTx = await judgeInvoke(server, contract, buyer, "release", [
+      addr(buyer.publicKey()), StellarSdk.nativeToScVal(escrowId, { type: "u64" }),
+    ]);
+    judgeLog("release        https://stellar.expert/explorer/testnet/tx/" + releaseTx);
+    status.innerHTML = '<span class="ok">Judge Mode complete — your escrow #' + escrowId.toString() + ' settled on testnet.</span>';
+  } catch (e) {
+    status.innerHTML = '<span class="no">Judge Mode error: ' + e.message + '</span>';
+    judgeLog("error: " + e.message);
+  } finally { btn.disabled = false; }
+});
+
 </script>
 </body>
 </html>
