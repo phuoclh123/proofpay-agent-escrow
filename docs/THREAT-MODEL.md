@@ -13,14 +13,14 @@ Testnet only; no audit claim. Each row: attack → current defence → residual 
 | 6 | Invalid terms: zero/negative amount, past deadline | Contract guards + tests `invalid_amount_rejected`, `past_or_current_deadline_rejected`, exact-deadline boundary test | Buyer must still sanity-check seller/token addresses client-side (SDK does not allowlist). |
 | 7 | Verifier attestation forgery/tampering | Ed25519 signature over canonical JSON binding dataset hash + escrow terms + checks; tamper tests in `scripts/test_p0_offline.py` | v1: buyer-policy only. v2: signature verified in-contract, release blocked until attested, replay bound to escrow id + terms hash. Verifier key rotation/quorum not implemented; single verifier can still collude. |
 | 8 | Front-running proof submission | Proof hash is a commitment, not a secret; only stored seller can submit | Dataset itself may leak if delivered over plain HTTP in demo; production needs encrypted delivery. |
-| 9 | Token risk: malicious/illiquid SAC, fee-on-transfer asset | Contract is token-agnostic; demo uses native XLM + PPUSD test SAC | Buyer policy must allowlist token SACs (e.g. Circle USDC) before funding; not enforced on-chain. |
+| 9 | Token risk: malicious/illiquid SAC, fee-on-transfer asset | Contract is token-agnostic; demo uses native XLM, PPUSD test SAC, and Circle USDC testnet (v2 escrow #1) | Buyer policy must allowlist token SACs (e.g. Circle USDC) before funding; not enforced on-chain. |
 | 10 | Judge Mode disposable keys in browser | Keys generated in-page, testnet Friendbot funds only, never sent anywhere; warning shown in UI | Anyone with page access during session could extract keys — testnet only, tiny amounts, discard after use. Never reuse for mainnet. |
 | 11 | RPC/Horizon lies or downtime | Explorer links + read-only verifier + WASM hash check (`scripts/verify_wasm.py`) | Single public RPC endpoint in SDK/UI; production should use multiple providers. |
 | 12 | Wash reputation / fake traction | No reputation or traction claim is made | Seller score is roadmap; would need anti-wash design before claiming. |
 
 ## Explicit non-claims
 - Not autonomous LLM agents: deterministic policy scripts with explicit rules.
-- Not Circle USDC yet: SAC path proven with PPUSD test asset; Circle
-  testnet USDC flow scripted (`scripts/usdc_demo.py`), waiting only on the
-  CAPTCHA faucet step, which has no public API.
+- Circle USDC is proven on testnet only (v2 escrow #1, 1 USDC released
+  after in-contract attestation); no mainnet USDC settlement is claimed.
+  PPUSD in judge-demo remains a project-issued test asset, not Circle USDC.
 - Not mainnet, not audited, no marketplace, no dispute arbitration.

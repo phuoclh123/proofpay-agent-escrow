@@ -24,6 +24,7 @@ manual marketplace dispute for machine-verifiable work.
 | DoraHacks submission | https://dorahacks.io/build/55930 (Under Review; organizer-private list) |
 | Tests / reproduction | `cargo test` (17 tests) + `scripts/test_p0_offline.py` + CI + `scripts/verify_wasm.py` |
 | v2 in-contract attestation | Contract `CBPEV5MNVE7MLBVXKFS2EI2WIJ7LZRPARUQFL5TGT4ZDKDBVKOQ54DXI`, escrow #0: release before attestation rejected, wrong signer rejected, attestation tx `a9d711009e2f…`, then released (`docs/attested-demo-transcript.json`, `scripts/attested_demo.py`) |
+| Circle USDC settlement | v2 escrow #1: locked and released **1 Circle USDC** on Stellar testnet after in-contract attestation; create tx `05d12b7f…`, release tx `510df8e9…` (`docs/usdc-demo-transcript.json`, `scripts/usdc_demo.py --run`) |
 | Market evidence | `docs/MARKET-EVIDENCE.md` — measured x402 demand vs ProofPay traction (zero, stated) |
 
 ## Problem → solution
@@ -164,12 +165,16 @@ fresh Friendbot-funded wallets; `cargo test` + read-only verifier also need no k
 - v1 contract: hash commitment + buyer-policy attestation. v2 contract:
   attestation verified in-contract, release blocked until attested
   (single verifier, not quorum). ZK / quorum verifiers are roadmap.
-- Assets proven: native XLM SAC and PPUSD test-asset SAC (judge-demo `--sac`).
-  PPUSD is project-issued and is **not Circle USDC**. Circle testnet USDC
-  escrow is scripted end-to-end in `scripts/usdc_demo.py` (trustlines done,
-  buyer `GD7PO3V7TZPFNB4WBHTAEVZDL5PP66FCHJNGOF227IWASBORPY7HWAOD`); the
-  only manual step is Circle's faucet, a CAPTCHA web form with no public
-  API for Stellar, so no USDC settlement is claimed until `--run` passes.
+- Assets proven: native XLM SAC, PPUSD test-asset SAC (judge-demo `--sac`;
+  PPUSD is project-issued, not Circle USDC), and **Circle USDC on Stellar
+  testnet**: v2 escrow #1 locked and released 1 USDC after proof +
+  in-contract attestation (create `05d12b7f3e7c…`, attestation
+  `89a1e03c3b77…`, release `510df8e9bae3…`; issuer
+  `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, SAC
+  `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`).
+  Full record: `docs/usdc-demo-transcript.json`; reproduce with
+  `scripts/usdc_demo.py --run` after funding the buyer from Circle's
+  testnet faucet (CAPTCHA web form, no public API for Stellar).
 - No marketplace, dispute arbitration, or mainnet deployment yet.
 
 ## Why Stellar
@@ -234,6 +239,10 @@ of Judge Mode, dataset purchase, signed verifier, release, and refund branch.
   WASM build + offline Python tests), `docs/THREAT-MODEL.md`, and
   `scripts/verify_wasm.py` (local build hash == deployment record == live
   contract instance WASM hash; upload tx successful on Horizon).
+
+- **Circle USDC (22/12/2026):** v2 escrow #1 settled 1 Circle USDC on
+  Stellar testnet — lock, proof, in-contract attestation, release
+  (`docs/usdc-demo-transcript.json`).
 
 Honesty unchanged: deterministic policy scripts, not autonomous LLM agents;
 demo seller with sample rows; no user/revenue/traction claim; testnet only.

@@ -35,4 +35,4 @@ and aggregators quoting it (MoonHub, DevHunt, Lumen Loop, DevGrantsDaily).
 3. ✅ Video P0 110s: https://youtu.be/k0vobu40kcU
 4. ✅ Rules/eligibility đối chiếu; thắng mới Didit KYC + W-8BEN.
 5. ✅ Đã nộp 22/12/2026: https://dorahacks.io/build/55930 — Under Review, organizer-private.
-6. ✅ SAC PPUSD test asset; không claim Circle USDC.
+6. ✅ Circle USDC testnet: v2 escrow #1 lock/release 1 USDC sau attestation in-contract (`docs/usdc-demo-transcript.json`); PPUSD chỉ là test asset phụ trong judge-demo.
