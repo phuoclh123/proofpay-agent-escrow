@@ -9,10 +9,56 @@ that commitment; only then can the buyer release funds. If the deadline
 passes without release, the buyer refunds in full. No pay-first risk, no
 manual marketplace dispute for machine-verifiable work.
 
+## Verify in 60 seconds — evidence first
+
+| Evidence | Link / result |
+|---|---|
+| 90-second demo | https://youtu.be/axwRrUzvRS4 |
+| Live judge UI | https://phuoclh123.github.io/proofpay-agent-escrow/ |
+| Soroban contract | https://stellar.expert/explorer/testnet/contract/CAVNRSPDBVSQLVD5ER4DAZRFBCA7NMOHMGI7PD53SYXV2P6HX5WQZ5SH |
+| Release path | Escrow #0: create → submit_proof → release, seller paid 10 XLM testnet |
+| Refund path | Escrow #3: deadline passed → buyer refunded 1 XLM testnet (`ce1d7da0…bf02`) |
+| Agent decision transcript | `python3 scripts/agent_trade.py` → `docs/agent-trade-transcript.json` |
+| Tests / reproduction | `cargo test` (3 tests) + read-only `scripts/verifier.py` + `scripts/e2e_testnet.py` |
+
+## Problem → solution
+
+Agents can already pay per request, but unconditional prepayment forces the
+buyer to trust delivery, while post-payment forces the seller to trust the
+buyer. ProofPay locks funds first, makes the acceptance commitment explicit,
+then settles or refunds by contract rules.
+
+## Verification has three layers — only layer 1 is on-chain today
+
+1. **Contract layer (implemented):** Soroban enforces buyer/seller roles,
+   positive amount, deadline, status transitions and exact SHA-256 proof-hash
+   equality. Wrong proof and double-spend are rejected.
+2. **Buyer-policy layer (implemented as transparent script):**
+   `scripts/agent_trade.py` scores competing offers by budget, schema,
+   freshness, proof type and ETA; seller accepts only above its floor; buyer
+   recomputes SHA-256 before release. These are deterministic policy agents,
+   **not autonomous LLM agents**.
+3. **External truth layer (roadmap, not claimed):** whether a dataset is
+   accurate/valuable still needs sampling, signed verifier attestations,
+   reputation, or ZK. A matching hash proves commitment consistency, not
+   dataset quality by itself.
+
+## First market scenario (illustrative, not revenue evidence)
+
+A research agent needs a fresh `dataset-v1` feed within 60 minutes and has a
+10-unit budget. Today it either prepays an unknown seller, waits for manual
+procurement/dispute handling, or skips the purchase. With ProofPay it compares
+offers, rejects stale/wrong-schema/no-proof offers, locks funds only for the
+eligible seller, verifies the commitment, then releases; if delivery never
+arrives, the refund branch returns funds. The economic value is avoiding
+unconditional prepayment and manual dispute work on machine-verifiable tasks.
+No user, revenue, or willingness-to-pay claim is made yet.
+
 ## Links
 
 - Repository: https://github.com/phuoclh123/proofpay-agent-escrow
 - Live judge UI: https://phuoclh123.github.io/proofpay-agent-escrow/
+- Demo video (90s): https://youtu.be/axwRrUzvRS4
 
 ## Live on Stellar testnet (verified 18/12/2026)
 

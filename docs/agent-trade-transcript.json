@@ -1,0 +1,77 @@
+{
+  "honesty": "Deterministic policy agents with explicit rules; not autonomous LLM agents. Settlement txs are real Stellar testnet records.",
+  "buyer_policy": {
+    "budget_xlm": 10,
+    "required_schema": "dataset-v1",
+    "max_freshness_h": 24,
+    "required_proof": "sha256-commitment",
+    "max_eta_min": 60
+  },
+  "seller_floor_xlm": 9,
+  "offer_evaluation": [
+    {
+      "offer": {
+        "seller": "cheap-unverified",
+        "price_xlm": 6,
+        "schema": "csv-v0",
+        "freshness_h": 72,
+        "proof": "none",
+        "eta_min": 5
+      },
+      "eligible": false,
+      "reject_reasons": [
+        "wrong schema",
+        "stale data",
+        "no hash commitment"
+      ],
+      "score": 15.5
+    },
+    {
+      "offer": {
+        "seller": "dataset-v1-seller",
+        "price_xlm": 10,
+        "schema": "dataset-v1",
+        "freshness_h": 2,
+        "proof": "sha256-commitment",
+        "eta_min": 15
+      },
+      "eligible": true,
+      "reject_reasons": [],
+      "score": 76.5
+    },
+    {
+      "offer": {
+        "seller": "premium-slow",
+        "price_xlm": 14,
+        "schema": "dataset-v1",
+        "freshness_h": 1,
+        "proof": "sha256-commitment",
+        "eta_min": 180
+      },
+      "eligible": false,
+      "reject_reasons": [
+        "over budget",
+        "too slow"
+      ],
+      "score": 53.0
+    }
+  ],
+  "decision": {
+    "selected_seller": "dataset-v1-seller",
+    "seller_accepts": true,
+    "why": "Only offer inside budget with required schema, freshness, proof commitment and ETA."
+  },
+  "verification": {
+    "layer_1_contract": "Soroban enforces amount, roles, deadline, status and exact proof-hash equality.",
+    "layer_2_buyer_policy": "Buyer checks schema/freshness/ETA before funding and recomputes SHA-256 before release.",
+    "layer_3_external": "Dataset quality/truth still needs signed verifier, sampling, reputation or ZK; not claimed.",
+    "proof_sha256": "dfb6a6bb56501eb03c7389d74475c874f2197ee2882bb2503d07117efb5c45b8",
+    "matches_onchain_commitment": true
+  },
+  "settlement_evidence": {
+    "release_escrow": 0,
+    "release_tx": "949143f60f18d2300393ea9d317f26f0bea02bc2982a12e82e990f5b5104f07e",
+    "refund_escrow": 3,
+    "refund_tx": "ce1d7da00d20e04c6bbaf0b621d7109429fba7740972cdbe4c4301a2df42bf02"
+  }
+}
