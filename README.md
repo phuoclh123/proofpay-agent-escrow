@@ -115,3 +115,35 @@ Requires the author's testnet identities; judges without keys can rely on
 Sub-cent fees and ~5s finality make per-task agent escrow economical;
 Soroban enforces the release/refund rules in code instead of trusting a
 platform; SAC gives native access to XLM and issued stablecoins.
+
+## Observable trade: Buyer Agent buys a dataset
+
+The judge UI now replays one complete, observable trade in 30–60 seconds:
+Buyer Agent locks **10 XLM testnet** for dataset v1 → Seller Agent submits the
+agreed proof → the judge recomputes SHA-256 locally against the on-chain
+commitment → Buyer releases → Seller is paid. The alternative branch is also
+shown: escrow #3 deadline passed without release and the buyer refunded in
+full (`ce1d7da00d20e04c6bbaf0b621d7109429fba7740972cdbe4c4301a2df42bf02`).
+
+Honesty note: buyer/seller roles in this replay were scripted testnet wallets,
+not autonomous AI agents. The settlement transactions are real Stellar testnet
+transactions; the replay is an interactive presentation of those records.
+
+## Who is ProofPay for? (market fit)
+
+ProofPay is built for AI agents that purchase machine-verifiable services from
+other agents. The first wedge is **dataset procurement**: a buyer agent locks
+payment on Stellar, a seller delivers the agreed result, and settlement follows
+the escrow conditions. Buyers avoid unconditional upfront payments; sellers see
+a funded commitment before delivering work; agent marketplaces can embed
+conditional settlement without manual disputes for verifiable tasks.
+
+x402-style payment lets agents pay per request. ProofPay adds the missing
+condition: **pay for a proven result, refund if it never arrives.**
+Hash-commitment verification is the first primitive; signed verifier
+attestations and ZK proofs are roadmap, not claimed.
+
+## Demo video
+
+`demo-proofpay-90s.mp4` in this repository: a 90-second captioned walkthrough
+of the dataset purchase, proof verification, release, and refund branch.

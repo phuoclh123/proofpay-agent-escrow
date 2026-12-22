@@ -63,6 +63,7 @@
   .txlist a{display:block;padding:7px 0;border-top:1px dashed var(--line);font-size:13px}
   .txlist a:first-child{border-top:none}
   .txlist .st{float:right;color:var(--muted);font-size:12px}
+  .scenario{margin-top:22px}.agents{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch;margin:16px 0}.agent{background:#0a0f20;border:1px solid var(--line);border-radius:12px;padding:16px}.agent b{font-size:15px}.agent p{color:var(--muted);font-size:13px;margin:6px 0}.arrow{display:grid;place-items:center;color:var(--accent2);font-weight:800}.timeline{display:grid;gap:10px;margin-top:14px}.event{border:1px solid var(--line);border-radius:12px;padding:13px 15px;opacity:.45}.event.active{opacity:1;border-color:var(--accent2)}.event b{display:block}.event span{color:var(--muted);font-size:13px}.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.market{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}.market div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:15px}.market p{color:var(--muted);font-size:13.5px}@media(max-width:640px){.agents{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}}
   @media (max-width:560px){.hero h2{font-size:27px}h1{font-size:22px}.wrap{padding:20px 14px 44px}}
 </style>
 </head>
@@ -96,6 +97,36 @@
     <div class="step"><div class="n">4</div><h4>Refund</h4>
       <p>No release before the deadline? Buyer calls <span class="mono">refund</span> and recovers everything.</p></div>
   </div>
+
+
+  <section class="card scenario" aria-label="Interactive dataset purchase replay">
+    <h3>Watch one observable trade: Buyer Agent buys a dataset</h3>
+    <div class="sub">Interactive replay of real Stellar testnet escrow #0, followed by the real refund branch in escrow #3. The buyer/seller roles were scripted testnet wallets, not autonomous AI agents; every settlement step below links to its actual transaction.</div>
+    <div class="agents">
+      <div class="agent"><b>Buyer Agent</b><p>Budget: 10 XLM testnet</p><p>Wants: dataset v1, machine-verifiable delivery</p><p class="mono">GCOOTF4E…ZKJ3W</p></div>
+      <div class="arrow">⇄</div>
+      <div class="agent"><b>Seller Agent</b><p>Delivers: dataset v1 proof</p><p>Gets paid only after proof matches</p><p class="mono">GDFRYI6Z…ZQH3I</p></div>
+    </div>
+    <div class="controls"><button id="nextStep" type="button">Play next step</button><button class="ghost" id="resetSteps" type="button">Reset replay</button><span id="stepStatus" class="result"></span></div>
+    <div class="timeline" id="timeline">
+      <div class="event"><b>1 · Lock payment — Funded</b><span>Buyer locks 10 XLM and commits to the dataset proof hash. </span><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/140aa6e7316313fa5d7d59f8c89b8ea100fee405b3cea5f06b5484094dd6b263">Real create_escrow tx ↗</a></div>
+      <div class="event"><b>2 · Deliver result — ProofSubmitted</b><span>Seller submits the agreed proof; a wrong hash would be rejected by the contract. </span><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/1f82603929c606c04bd2489e62d6f669115e89ac88a5351481ff52ebf1b94a8d">Real submit_proof tx ↗</a></div>
+      <div class="event"><b>3 · Verify commitment</b><span>Use “Verify a proof yourself” below: SHA-256 is computed locally and compared with the on-chain commitment.</span></div>
+      <div class="event"><b>4 · Settle — Released</b><span>Buyer releases; seller receives 10 XLM testnet. </span><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/949143f60f18d2300393ea9d317f26f0bea02bc2982a12e82e990f5b5104f07e">Real release tx ↗</a></div>
+      <div class="event"><b>Alternative · Refund — Refunded</b><span>Escrow #3 proves the failure branch: deadline passed without release, buyer recovered funds in full. </span><a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/ce1d7da00d20e04c6bbaf0b621d7109429fba7740972cdbe4c4301a2df42bf02">Real refund tx ↗</a></div>
+    </div>
+  </section>
+
+  <section class="card scenario" aria-label="Market fit">
+    <h3>Who is ProofPay for?</h3>
+    <div class="sub">First wedge: AI agents purchasing machine-verifiable datasets and services from other agents.</div>
+    <div class="market">
+      <div><b>Buyer agents</b><p>Avoid unconditional upfront payment for data or compute results.</p></div>
+      <div><b>Seller agents</b><p>See funded commitment before delivering work, instead of trusting an invoice.</p></div>
+      <div><b>Agent marketplaces</b><p>Embed conditional settlement without building manual dispute operations for verifiable tasks.</p></div>
+    </div>
+    <p style="color:var(--muted)">Why now: x402-style payment makes agents able to pay per request; ProofPay adds the missing condition — pay for a proven result, refund if it never arrives. Hash commitment is the first verification primitive; signed verifier attestations and ZK are roadmap, not claimed.</p>
+  </section>
 
   <div class="grid">
     <div class="card">
@@ -136,6 +167,18 @@
       </div>
       <p style="margin:14px 0 0"><button class="ghost" id="refreshBtn" type="button">Refresh tx status from Horizon</button></p>
       <div class="result" id="refreshResult"></div>
+    </div>
+
+
+    <div class="card">
+      <h3>Escrow #3 — refund branch proven</h3>
+      <div class="sub">End-to-end testnet failure path: no release before deadline, buyer refunded.</div>
+      <div class="row"><span class="k">Amount</span><span class="v">1 XLM (testnet)</span></div>
+      <div class="row"><span class="k">Status</span><span class="v"><span class="badge b-refunded">Refunded</span></span></div>
+      <div class="txlist" style="margin-top:10px">
+        <a href="https://stellar.expert/explorer/testnet/tx/a5d88037d3ffd66c2ea7f66e42ec07735a87a652247e94b9ea1e471d5eb10ce7" target="_blank" rel="noopener">create_escrow — locks 1 XLM<span class="st" data-tx="a5d88037d3ffd66c2ea7f66e42ec07735a87a652247e94b9ea1e471d5eb10ce7">view tx ↗</span></a>
+        <a href="https://stellar.expert/explorer/testnet/tx/ce1d7da00d20e04c6bbaf0b621d7109429fba7740972cdbe4c4301a2df42bf02" target="_blank" rel="noopener">refund — buyer recovered in full<span class="st" data-tx="ce1d7da00d20e04c6bbaf0b621d7109429fba7740972cdbe4c4301a2df42bf02">view tx ↗</span></a>
+      </div>
     </div>
 
     <div class="card">
@@ -203,6 +246,18 @@ document.getElementById("verifyBtn").addEventListener("click", async () => {
     ? '<span class="ok">Match — this proof satisfies the on-chain commitment.</span>'
     : '<span class="no">No match — the contract would reject this proof (ProofMismatch).</span>';
 });
+
+
+let stepIndex = 0;
+const events = [...document.querySelectorAll("#timeline .event")];
+function renderSteps(){
+  events.forEach((el,i)=>el.classList.toggle("active", i < stepIndex));
+  document.getElementById("stepStatus").textContent = stepIndex === 0 ? "Press play: lock → deliver → verify → settle → refund branch." : stepIndex + "/" + events.length + " lifecycle steps shown";
+  document.getElementById("nextStep").textContent = stepIndex >= events.length ? "Replay complete" : "Play next step";
+}
+document.getElementById("nextStep").addEventListener("click",()=>{ if(stepIndex<events.length) stepIndex++; renderSteps(); });
+document.getElementById("resetSteps").addEventListener("click",()=>{ stepIndex=0; renderSteps(); });
+renderSteps();
 
 refreshTx();
 </script>
