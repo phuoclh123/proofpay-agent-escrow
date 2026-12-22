@@ -8,7 +8,8 @@ and aggregators quoting it (MoonHub, DevHunt, Lumen Loop, DevGrantsDaily).
 ## Requirements vs ProofPay status
 | Requirement | Status |
 |---|---|
-| Public open-source repo (GitHub/GitLab/Bitbucket) | ⏳ Le approved 18/12; public repo created, but Muse GitHub App not yet granted this repo: push_files tree creation returned 403 Resource not accessible by integration. Select proofpay-agent-escrow for Muse GitHub App, then push 25-file secret-clean snapshot |
+| Public open-source repo (GitHub/GitLab/Bitbucket) | ✅ https://github.com/phuoclh123/proofpay-agent-escrow — 24/25 file đã push; file workflow Pages không ghi được bằng quyền integration, thay bằng Pages branch deploy |
+| Demo UI public | ✅ https://phuoclh123.github.io/proofpay-agent-escrow/ — kiểm chứng live 23:30 VN 18/12/2026 (fetch trả đủ trang ProofPay, contract ID, escrow #0 Released / #1 Funded) sau khi Le Save Pages main/(root) |
 | Clear README: what/who/how to run, honest WIP | ✅ README.md |
 | Runs on Stellar testnet/mainnet | ✅ Soroban contract live on testnet |
 | Contract IDs / tx hashes for judges | ✅ deployment.json + README + UI |
@@ -29,9 +30,9 @@ and aggregators quoting it (MoonHub, DevHunt, Lumen Loop, DevGrantsDaily).
 - If fewer than 10 eligible projects, remaining prizes not awarded.
 
 ## Còn thiếu trước 27/12
-1. ⏳ Chọn proofpay-agent-escrow cho Muse GitHub App tại https://github.com/apps/meta-muse-ai/installations/new (Only select repositories → proofpay-agent-escrow → Save), rồi push snapshot + Pages workflow đã sẵn. Repo hiện chỉ có initial empty README commit 31f2ad2.
-2. Quay video demo ≤3 phút theo kịch bản, upload, lấy link.
-3. Đọc rules chính thức trên trình duyệt thật, xác nhận eligibility/KYC.
-4. Đăng ký DoraHacks + nộp form (Le duyệt nội dung trước khi submit).
-5. ⏳ UI public GitHub Pages qua workflow .github/workflows/pages.yml sau khi push.
-6. (Optional) Escrow demo bằng USDC test asset nếu còn thời gian.
+1. ✅ Repo public đã push 24/25 file; Le đã Save GitHub Pages main/(root) tối 18/12/2026.
+2. ✅ Demo https://phuoclh123.github.io/proofpay-agent-escrow/ đã live, kiểm chứng 23:30 VN 18/12/2026.
+3. ✅ Video P0 110s: https://youtu.be/k0vobu40kcU
+4. ✅ Rules/eligibility đối chiếu; thắng mới Didit KYC + W-8BEN.
+5. ✅ Đã nộp 22/12/2026: https://dorahacks.io/build/55930 — Under Review, organizer-private.
+6. ✅ SAC PPUSD test asset; không claim Circle USDC.

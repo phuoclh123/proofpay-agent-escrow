@@ -13,7 +13,7 @@ manual marketplace dispute for machine-verifiable work.
 
 | Evidence | Link / result |
 |---|---|
-| 90-second demo | https://youtu.be/axwRrUzvRS4 |
+| 110-second P0 demo | https://youtu.be/k0vobu40kcU |
 | Live judge UI | https://phuoclh123.github.io/proofpay-agent-escrow/ |
 | Soroban contract | https://stellar.expert/explorer/testnet/contract/CAVNRSPDBVSQLVD5ER4DAZRFBCA7NMOHMGI7PD53SYXV2P6HX5WQZ5SH |
 | Release path | Escrow #0: create → submit_proof → release, seller paid 10 XLM testnet |
@@ -21,6 +21,7 @@ manual marketplace dispute for machine-verifiable work.
 | Agent decision transcript | `python3 scripts/agent_trade.py` → `docs/agent-trade-transcript.json` |
 | Judge Mode (browser) | Live UI button: disposable wallets + Friendbot → new escrow create/proof/release |
 | Judge demo (1 command) | `make judge-demo` — fresh wallets, seller HTTP API, signed attestation, release escrow #6, refund escrow #7, SAC escrow #8 (`docs/judge-demo-transcript.json`) |
+| DoraHacks submission | https://dorahacks.io/build/55930 (Under Review; organizer-private list) |
 | Tests / reproduction | `cargo test` (14 tests) + `scripts/test_p0_offline.py` + CI + `scripts/verify_wasm.py` |
 
 ## Problem → solution
@@ -63,7 +64,7 @@ No user, revenue, or willingness-to-pay claim is made yet.
 
 - Repository: https://github.com/phuoclh123/proofpay-agent-escrow
 - Live judge UI: https://phuoclh123.github.io/proofpay-agent-escrow/
-- Demo video (90s): https://youtu.be/axwRrUzvRS4
+- Demo video (110s): https://youtu.be/k0vobu40kcU
 
 ## Live on Stellar testnet (verified 18/12/2026)
 
@@ -149,8 +150,8 @@ status, and a local SHA-256 proof checker against the on-chain commitment.
 Creates two fresh 1 XLM testnet escrows on the deployed contract and runs
 both paths with assertions: create → submit_proof → release, and
 create → wait past deadline → refund. Results land in `e2e-results.json`.
-Requires the author's testnet identities; judges without keys can rely on
-`cargo test` + the read-only verifier + explorer links above.
+Judges without author keys should use `make judge-demo` above, which creates
+fresh Friendbot-funded wallets; `cargo test` + read-only verifier also need no keys.
 
 ## Honest scope / WIP
 
@@ -198,8 +199,8 @@ implemented; ZK proofs are roadmap, not claimed.
 
 ## Demo video
 
-`demo-proofpay-90s.mp4` in this repository: a 90-second captioned walkthrough
-of the dataset purchase, proof verification, release, and refund branch.
+`demo-proofpay-p0.mp4` in this repository: a 110-second captioned walkthrough
+of Judge Mode, dataset purchase, signed verifier, release, and refund branch.
 
 ## P0 upgrade (22/12/2026) — judge-transactable, observable, attestable
 
