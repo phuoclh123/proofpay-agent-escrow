@@ -237,3 +237,73 @@ fn release_pays_exact_amount_not_more() {
     assert_eq!(token_client.balance(&seller), 777);
     assert_eq!(token_client.balance(&contract_id), 333);
 }
+
+// ---- v2 in-contract attestation tests (22/12/2026) ----
+
+fn attested_setup() -> (
+    Env, Address, Address, Address, Address,
+    ProofPayEscrowClient<'static>, ed25519_dalek::SigningKey, BytesN<32>,
+) {
+    let (env, buyer, seller, token_addr, contract_id, client) = setup();
+    let signing = ed25519_dalek::SigningKey::from_bytes(&[42u8; 32]);
+    let terms = BytesN::from_array(&env, &[3u8; 32]);
+    (env, buyer, seller, token_addr, contract_id, client, signing, terms)
+}
+
+fn sign_attestation(
+    signing: &ed25519_dalek::SigningKey, id: u64, terms: &BytesN<32>,
+) -> BytesN<64> {
+    use ed25519_dalek::Signer;
+    let mut msg = b"proofpay-attestation/v2:".to_vec();
+    msg.extend_from_slice(&id.to_be_bytes());
+    msg.extend_from_slice(&terms.to_array());
+    BytesN::from_array(&Env::default(), &signing.sign(&msg).to_bytes())
+}
+
+#[test]
+fn attested_release_blocked_until_valid_signature() {
+    let (env, buyer, seller, token_addr, _cid, client, signing, terms) = attested_setup();
+    let deadline = env.ledger().timestamp() + 3600;
+    let vpub = BytesN::from_array(&env, &signing.verifying_key().to_bytes());
+    let id = client.create_escrow_attested(
+        &buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline, &vpub, &terms);
+    client.submit_proof(&seller, &id, &proof_hash(&env));
+    // Proof alone is not enough anymore.
+    assert_eq!(client.try_release(&buyer, &id), Err(Ok(Error::AttestationRequired)));
+    // Valid verifier signature, relayed by anyone, unlocks release.
+    let sig = BytesN::from_array(&env, &sign_attestation(&signing, id, &terms).to_array());
+    client.submit_attestation(&id, &sig);
+    assert!(client.get_escrow(&id).attested);
+    client.release(&buyer, &id);
+    assert_eq!(client.get_escrow(&id).status, Status::Released);
+}
+
+#[test]
+fn attested_wrong_signer_and_replay_rejected() {
+    let (env, buyer, seller, token_addr, _cid, client, signing, terms) = attested_setup();
+    let deadline = env.ledger().timestamp() + 3600;
+    let vpub = BytesN::from_array(&env, &signing.verifying_key().to_bytes());
+    let id = client.create_escrow_attested(
+        &buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline, &vpub, &terms);
+    // Signature from a different key must not attest (host verify traps).
+    let attacker = ed25519_dalek::SigningKey::from_bytes(&[9u8; 32]);
+    let bad = BytesN::from_array(&env, &sign_attestation(&attacker, id, &terms).to_array());
+    assert!(client.try_submit_attestation(&id, &bad).is_err());
+    assert!(!client.get_escrow(&id).attested);
+    // Replay: valid signature for escrow id+1 must not attest this escrow.
+    let replay = BytesN::from_array(&env, &sign_attestation(&signing, id + 1, &terms).to_array());
+    assert!(client.try_submit_attestation(&id, &replay).is_err());
+    assert!(!client.get_escrow(&id).attested);
+}
+
+#[test]
+fn plain_escrow_has_no_verifier_and_still_releases() {
+    let (env, buyer, seller, token_addr, _cid, client, signing, terms) = attested_setup();
+    let deadline = env.ledger().timestamp() + 3600;
+    let id = client.create_escrow(&buyer, &seller, &token_addr, &1000, &proof_hash(&env), &deadline);
+    let sig = BytesN::from_array(&env, &sign_attestation(&signing, id, &terms).to_array());
+    assert_eq!(client.try_submit_attestation(&id, &sig), Err(Ok(Error::NoVerifier)));
+    client.submit_proof(&seller, &id, &proof_hash(&env));
+    client.release(&buyer, &id);
+    assert_eq!(client.get_escrow(&id).status, Status::Released);
+}

@@ -10,4 +10,5 @@ crate-type = ["cdylib", "rlib"]
 soroban-sdk = { workspace = true }
 
 [dev-dependencies]
+ed25519-dalek = "2"
 soroban-sdk = { workspace = true, features = ["testutils"] }

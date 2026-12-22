@@ -9,7 +9,8 @@
 //! 4. If the deadline passes without release, buyer refunds in full.
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, symbol_short, token, Address, BytesN, Env,
+    contract, contracterror, contractimpl, contracttype, symbol_short, token, Address, Bytes,
+    BytesN, Env,
 };
 
 #[contracterror]
@@ -23,6 +24,8 @@ pub enum Error {
     ProofMismatch = 5,
     NotExpired = 6,
     Unauthorized = 7,
+    AttestationRequired = 8,
+    NoVerifier = 9,
 }
 
 #[contracttype]
@@ -44,6 +47,13 @@ pub struct Escrow {
     pub proof_hash: BytesN<32>,
     pub deadline: u64,
     pub status: Status,
+    /// Optional Ed25519 verifier public key (v2 attested escrows).
+    pub verifier: Option<BytesN<32>>,
+    /// SHA-256 of canonical escrow terms the verifier attests to.
+    pub terms_hash: Option<BytesN<32>>,
+    /// True only after `submit_attestation` verifies the verifier signature
+    /// inside this contract. Release is blocked until then (attested escrows).
+    pub attested: bool,
 }
 
 #[contracttype]
@@ -69,6 +79,51 @@ impl ProofPayEscrow {
         proof_hash: BytesN<32>,
         deadline: u64,
     ) -> Result<u64, Error> {
+        Self::create_inner(env, buyer, seller, token, amount, proof_hash, deadline, None, None)
+    }
+
+    /// Create an attested escrow (v2): release additionally requires an
+    /// Ed25519 attestation from `verifier_pubkey` over
+    /// "proofpay-attestation/v2:" || escrow_id_be64 || terms_hash,
+    /// verified inside this contract via `submit_attestation`.
+    /// `terms_hash` is SHA-256 of the canonical terms document (contract id,
+    /// buyer, seller, token, amount, proof hash, deadline, verdict=pass);
+    /// see scripts/verifier_attestation.py `terms_hash()`.
+    pub fn create_escrow_attested(
+        env: Env,
+        buyer: Address,
+        seller: Address,
+        token: Address,
+        amount: i128,
+        proof_hash: BytesN<32>,
+        deadline: u64,
+        verifier_pubkey: BytesN<32>,
+        terms_hash: BytesN<32>,
+    ) -> Result<u64, Error> {
+        Self::create_inner(
+            env,
+            buyer,
+            seller,
+            token,
+            amount,
+            proof_hash,
+            deadline,
+            Some(verifier_pubkey),
+            Some(terms_hash),
+        )
+    }
+
+    fn create_inner(
+        env: Env,
+        buyer: Address,
+        seller: Address,
+        token: Address,
+        amount: i128,
+        proof_hash: BytesN<32>,
+        deadline: u64,
+        verifier: Option<BytesN<32>>,
+        terms_hash: Option<BytesN<32>>,
+    ) -> Result<u64, Error> {
         buyer.require_auth();
         if amount <= 0 {
             return Err(Error::InvalidAmount);
@@ -91,6 +146,9 @@ impl ProofPayEscrow {
             proof_hash,
             deadline,
             status: Status::Funded,
+            verifier,
+            terms_hash,
+            attested: false,
         };
         env.storage().persistent().set(&DataKey::Escrow(id), &escrow);
         env.storage()
@@ -100,6 +158,32 @@ impl ProofPayEscrow {
         env.events()
             .publish((symbol_short!("created"), id), escrow.amount);
         Ok(id)
+    }
+
+    /// Submit the verifier's Ed25519 signature. The contract itself verifies
+    /// it against the stored verifier key and terms hash; an invalid
+    /// signature traps (host ed25519_verify) and changes nothing. Anyone may
+    /// relay a valid signature — it cannot be forged or replayed onto a
+    /// different escrow id / terms hash.
+    pub fn submit_attestation(
+        env: Env,
+        id: u64,
+        signature: BytesN<64>,
+    ) -> Result<(), Error> {
+        let mut escrow = Self::load(&env, id)?;
+        let verifier = escrow.verifier.clone().ok_or(Error::NoVerifier)?;
+        let terms_hash = escrow.terms_hash.clone().ok_or(Error::NoVerifier)?;
+        if escrow.status != Status::Funded && escrow.status != Status::ProofSubmitted {
+            return Err(Error::WrongStatus);
+        }
+        let mut message = Bytes::from_slice(&env, b"proofpay-attestation/v2:");
+        message.extend_from_slice(&id.to_be_bytes());
+        message.extend_from_array(&terms_hash.to_array());
+        env.crypto().ed25519_verify(&verifier, &message, &signature);
+        escrow.attested = true;
+        Self::save(&env, id, &escrow);
+        env.events().publish((symbol_short!("attested"), id), ());
+        Ok(())
     }
 
     /// Seller submits proof; hash must match the buyer's commitment.
@@ -135,6 +219,9 @@ impl ProofPayEscrow {
         }
         if escrow.status != Status::ProofSubmitted {
             return Err(Error::WrongStatus);
+        }
+        if escrow.verifier.is_some() && !escrow.attested {
+            return Err(Error::AttestationRequired);
         }
         escrow.status = Status::Released;
         Self::save(&env, id, &escrow);

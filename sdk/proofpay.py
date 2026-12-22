@@ -108,6 +108,30 @@ class ProofPayClient:
         ])
         return self.escrow_count(buyer.public_key) - 1, tx
 
+    def create_escrow_attested(self, buyer: Keypair, seller_public: str,
+                               amount_stroops: int, proof_digest: bytes,
+                               deadline_unix: int, verifier_public: str,
+                               terms_digest: bytes,
+                               token_sac: str | None = None) -> tuple[int, str]:
+        """v2: release also requires in-contract Ed25519 attestation."""
+        from stellar_sdk import StrKey
+        tx = self._invoke(buyer, "create_escrow_attested", [
+            scval.to_address(buyer.public_key),
+            scval.to_address(seller_public),
+            scval.to_address(token_sac or native_sac_id()),
+            scval.to_int128(amount_stroops),
+            scval.to_bytes(proof_digest),
+            scval.to_uint64(deadline_unix),
+            scval.to_bytes(StrKey.decode_ed25519_public_key(verifier_public)),
+            scval.to_bytes(terms_digest),
+        ])
+        return self.escrow_count(buyer.public_key) - 1, tx
+
+    def submit_attestation(self, relayer: Keypair, escrow_id: int,
+                           signature: bytes) -> str:
+        return self._invoke(relayer, "submit_attestation", [
+            scval.to_uint64(escrow_id), scval.to_bytes(signature)])
+
     def submit_proof(self, seller: Keypair, escrow_id: int, proof_digest: bytes) -> str:
         return self._invoke(seller, "submit_proof", [
             scval.to_address(seller.public_key),

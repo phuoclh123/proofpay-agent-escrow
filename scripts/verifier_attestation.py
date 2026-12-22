@@ -7,9 +7,11 @@ attestation binding {dataset_sha256, checks, verdict, timestamp}. The buyer
 verifies the signature against the verifier's Stellar public key before
 releasing escrow funds. Tampering with any field breaks verification.
 
-Honest scope: attestation is enforced by buyer policy today, not inside the
-Soroban contract (contract enforces hash equality + roles + deadline).
-A single demo verifier is not a quorum; verifier collusion is in the
+Honest scope: the v1 deployed contract enforces hash equality + roles +
+deadline, with attestation checked by buyer policy. The v2 contract
+(create_escrow_attested / submit_attestation) additionally verifies the
+Ed25519 signature inside Soroban and blocks release until attested.
+A single verifier is still not a quorum; verifier collusion is in the
 threat model (docs/THREAT-MODEL.md).
 """
 import hashlib
@@ -86,3 +88,26 @@ if __name__ == "__main__":
     assert stale_att["verdict"] == "fail"
     assert not verify_attestation(stale_att, dataset_hash(stale))
     print("ATTESTATION DEMO PASS: valid accepted, tampered + stale rejected")
+
+
+# ---- v2 in-contract attestation -------------------------------------------
+def terms_hash(contract_id: str, buyer: str, seller: str, token: str,
+               amount_stroops: int, proof_hash_hex: str, deadline_unix: int) -> bytes:
+    """SHA-256 of canonical terms the verifier attests to (verdict=pass)."""
+    doc = {
+        "type": "proofpay-escrow-terms/v2",
+        "contract_id": contract_id, "buyer": buyer, "seller": seller,
+        "token": token, "amount_stroops": amount_stroops,
+        "proof_hash_hex": proof_hash_hex, "deadline_unix": deadline_unix,
+        "verdict": "pass",
+    }
+    return hashlib.sha256(canonical_bytes(doc)).digest()
+
+
+def attestation_message(escrow_id: int, terms_digest: bytes) -> bytes:
+    """Exact bytes the v2 contract verifies: prefix || id_be64 || terms_hash."""
+    return b"proofpay-attestation/v2:" + escrow_id.to_bytes(8, "big") + terms_digest
+
+
+def sign_attestation(verifier: Keypair, escrow_id: int, terms_digest: bytes) -> bytes:
+    return verifier.sign(attestation_message(escrow_id, terms_digest))

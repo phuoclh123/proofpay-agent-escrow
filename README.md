@@ -22,7 +22,9 @@ manual marketplace dispute for machine-verifiable work.
 | Judge Mode (browser) | Live UI button: disposable wallets + Friendbot → new escrow create/proof/release |
 | Judge demo (1 command) | `make judge-demo` — fresh wallets, seller HTTP API, signed attestation, release escrow #6, refund escrow #7, SAC escrow #8 (`docs/judge-demo-transcript.json`) |
 | DoraHacks submission | https://dorahacks.io/build/55930 (Under Review; organizer-private list) |
-| Tests / reproduction | `cargo test` (14 tests) + `scripts/test_p0_offline.py` + CI + `scripts/verify_wasm.py` |
+| Tests / reproduction | `cargo test` (17 tests) + `scripts/test_p0_offline.py` + CI + `scripts/verify_wasm.py` |
+| v2 in-contract attestation | Contract `CBPEV5MNVE7MLBVXKFS2EI2WIJ7LZRPARUQFL5TGT4ZDKDBVKOQ54DXI`, escrow #0: release before attestation rejected, wrong signer rejected, attestation tx `a9d711009e2f…`, then released (`docs/attested-demo-transcript.json`, `scripts/attested_demo.py`) |
+| Market evidence | `docs/MARKET-EVIDENCE.md` — measured x402 demand vs ProofPay traction (zero, stated) |
 
 ## Problem → solution
 
@@ -31,7 +33,7 @@ buyer to trust delivery, while post-payment forces the seller to trust the
 buyer. ProofPay locks funds first, makes the acceptance commitment explicit,
 then settles or refunds by contract rules.
 
-## Verification has three layers — only layer 1 is on-chain today
+## Verification has three layers — layers 1+3 enforced on-chain in v2
 
 1. **Contract layer (implemented):** Soroban enforces buyer/seller roles,
    positive amount, deadline, status transitions and exact SHA-256 proof-hash
@@ -41,13 +43,17 @@ then settles or refunds by contract rules.
    freshness, proof type and ETA; seller accepts only above its floor; buyer
    recomputes SHA-256 before release. These are deterministic policy agents,
    **not autonomous LLM agents**.
-3. **External truth layer (signed attestation implemented, buyer-policy):**
+3. **External truth layer (signed attestation, in-contract in v2):**
    `scripts/verifier_attestation.py` checks schema/freshness/rows/sample and
-   signs an Ed25519 attestation binding dataset hash + escrow terms; buyer
-   verifies signature before release, tampering is rejected (offline tests).
-   Dataset *truth* beyond those checks still needs sampling, quorum
-   verifiers, reputation, or ZK — roadmap, not claimed. A matching hash
-   alone proves commitment consistency, not dataset quality.
+   signs an Ed25519 attestation binding dataset hash + escrow terms. On the
+   v2 contract (`CBPEV5MNVE7MLBVXKFS2EI2WIJ7LZRPARUQFL5TGT4ZDKDBVKOQ54DXI`,
+   `deployment-v2.json`) `create_escrow_attested` stores the verifier key +
+   terms hash and `submit_attestation` verifies the signature **inside
+   Soroban** (`ed25519_verify`); release before attestation and wrong-signer
+   signatures are rejected on-chain (escrow #0 transcript). Single verifier,
+   not quorum. Dataset *truth* beyond those checks still needs sampling,
+   quorum verifiers, reputation, or ZK — roadmap, not claimed. A matching
+   hash alone proves commitment consistency, not dataset quality.
 
 ## First market scenario (illustrative, not revenue evidence)
 
@@ -100,7 +106,7 @@ Prerequisites: Rust stable + `wasm32v1-none` target, Stellar CLI 30.x
 
 ```bash
 rustup target add wasm32v1-none
-cargo test                 # 14 tests: happy/refund, auth, replay, boundaries, isolation
+cargo test                 # 17 tests: happy/refund, auth, replay, boundaries, isolation, in-contract attestation
 stellar contract build     # -> target/wasm32v1-none/release/proofpay_escrow.wasm
 ```
 
@@ -155,13 +161,15 @@ fresh Friendbot-funded wallets; `cargo test` + read-only verifier also need no k
 
 ## Honest scope / WIP
 
-- Contract verification is hash-commitment based; signed verifier
-  attestation is implemented in the buyer-policy layer (not in-contract).
-  ZK / quorum verifiers are roadmap, not claimed.
+- v1 contract: hash commitment + buyer-policy attestation. v2 contract:
+  attestation verified in-contract, release blocked until attested
+  (single verifier, not quorum). ZK / quorum verifiers are roadmap.
 - Assets proven: native XLM SAC and PPUSD test-asset SAC (judge-demo `--sac`).
-  PPUSD is project-issued for the test and is **not Circle USDC**; a USDC
-  escrow uses the identical `token` parameter once funded via Circle faucet,
-  which is not automated here, so no USDC settlement is claimed.
+  PPUSD is project-issued and is **not Circle USDC**. Circle testnet USDC
+  escrow is scripted end-to-end in `scripts/usdc_demo.py` (trustlines done,
+  buyer `GD7PO3V7TZPFNB4WBHTAEVZDL5PP66FCHJNGOF227IWASBORPY7HWAOD`); the
+  only manual step is Circle's faucet, a CAPTCHA web form with no public
+  API for Stellar, so no USDC settlement is claimed until `--run` passes.
 - No marketplace, dispute arbitration, or mainnet deployment yet.
 
 ## Why Stellar
@@ -222,7 +230,7 @@ of Judge Mode, dataset purchase, signed verifier, release, and refund branch.
 - **Minimal Python SDK:** `sdk/proofpay.py` — `create_escrow`,
   `submit_proof`, `release`, `refund`, `get_escrow`, Friendbot funding,
   trustline/payment and SAC deployment helpers; keys stay with the caller.
-- **Hardening:** 14 contract unit tests, GitHub Actions CI (cargo test +
+- **Hardening:** 17 contract unit tests, GitHub Actions CI (cargo test +
   WASM build + offline Python tests), `docs/THREAT-MODEL.md`, and
   `scripts/verify_wasm.py` (local build hash == deployment record == live
   contract instance WASM hash; upload tx successful on Horizon).

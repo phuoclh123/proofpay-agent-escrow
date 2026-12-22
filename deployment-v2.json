@@ -1,0 +1,10 @@
+{
+  "network": "testnet",
+  "contract_id": "CBPEV5MNVE7MLBVXKFS2EI2WIJ7LZRPARUQFL5TGT4ZDKDBVKOQ54DXI",
+  "wasm_hash": "b519a5fca78e7ab3213dee848b495103ecb15a19d6b332558a42254e7c7ed956",
+  "upload_tx": "ef16e1903da26bb4425f9da462f18a258999a2a5011c4f2e455d16906875309a",
+  "deploy_tx": "b863ede8bde971dfcc180afa15526a2fda0fc57af9dd8d97aebc7dea3a2cc99f",
+  "deployer": "GDSFMESBSL5O6KJ5A6MTCOXUDM2GCDKZZHDFYIKLE7A3PLUVNBOZPIMQ",
+  "explorer_contract": "https://stellar.expert/explorer/testnet/contract/CBPEV5MNVE7MLBVXKFS2EI2WIJ7LZRPARUQFL5TGT4ZDKDBVKOQ54DXI",
+  "note": "v2 attested escrow; v1 contract in deployment.json unchanged"
+}

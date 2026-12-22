@@ -1,0 +1,17 @@
+{
+  "honesty": "Deterministic scripts, single verifier (not quorum), testnet only.",
+  "contract_v2": "CBPEV5MNVE7MLBVXKFS2EI2WIJ7LZRPARUQFL5TGT4ZDKDBVKOQ54DXI",
+  "wasm_hash": "b519a5fca78e7ab3213dee848b495103ecb15a19d6b332558a42254e7c7ed956",
+  "buyer": "GAXFZ5DVYSXZU5L5DTYMINOPBS5D4BGAFDDFVUVN42QYRLKRA4X22LSU",
+  "seller": "GDI3OJQEGFRYNAMDFP7SWKLDVN2V36ZAI36D2PFTWSZ5PBQFJOAYKD6W",
+  "verifier": "GBEMWJZB7EOKOXCICU3C6R4PSDXHELUXBPOTO674IXPTGCWOT7N6QGFK",
+  "escrow_id": 0,
+  "create_tx": "c721ca365b8e15862af3d2613cbadfd345565f4d79d6b2d6c5d9c0c960066a30",
+  "submit_proof_tx": "51f4a847c4518671175cd5eee4659457715bf69b47beced673767c898446c5e9",
+  "release_before_attestation_rejected": "simulate release: HostError: Error(Contract, #8)",
+  "wrong_signer_rejected": "simulate submit_attestation: HostError: Error(Crypto, InvalidInput)",
+  "submit_attestation_tx": "a9d711009e2f9373a9c37865061baf296547e72e681b640cc60da086f8fb24e2",
+  "release_tx": "39d38339d50be1555ed6f984511c56bfb35e237cc950c9cc030f7f3e6902fa39",
+  "final_status": "Released",
+  "attested": true
+}

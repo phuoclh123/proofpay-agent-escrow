@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Verify deployed WASM identity three ways:
- 1. local build hash (target/wasm32v1-none/release/proofpay_escrow.wasm)
- 2. deployment.json recorded wasm_hash + upload tx successful on Horizon
- 3. live contract instance on Soroban RPC references that WASM hash
-Exit 0 only if all available checks agree. Build first:
-  cargo build --target wasm32v1-none --release -p proofpay-escrow
+"""Verify deployed WASM identity for both contracts:
+ v1 (deployment.json, submitted build): recorded hash + upload tx + live
+    instance references it. Local source is now v2, so local != v1 by design.
+ v2 (deployment-v2.json, attested): local build hash == recorded == live
+    instance reference.
+Exit 0 only if all checks agree. Build first: stellar contract build
 """
 import hashlib
 import json
@@ -18,6 +18,7 @@ from stellar_sdk.xdr import (ContractDataDurability, LedgerEntryType, LedgerKey,
 
 ROOT = Path(__file__).resolve().parent.parent
 DEPLOYMENT = json.loads((ROOT / "deployment.json").read_text())
+DEPLOYMENT_V2 = json.loads((ROOT / "deployment-v2.json").read_text())
 WASM = ROOT / "target/wasm32v1-none/release/proofpay_escrow.wasm"
 
 
@@ -27,10 +28,11 @@ def main():
     ok = True
     if WASM.exists():
         local = hashlib.sha256(WASM.read_bytes()).hexdigest()
-        print(f"local build hash:   {local}  match={local == recorded}")
-        ok &= local == recorded
+        print(f"local build hash:   {local}")
+        print(f"local == v2 recorded: {local == DEPLOYMENT_V2['wasm_hash']}")
+        ok &= local == DEPLOYMENT_V2["wasm_hash"]
     else:
-        print("local WASM not built (cargo build --target wasm32v1-none --release)")
+        print("local WASM not built (stellar contract build)")
         ok = False
     r = requests.get(
         f"https://horizon-testnet.stellar.org/transactions/{DEPLOYMENT['upload_tx']}",
@@ -49,12 +51,21 @@ def main():
                 durability=ContractDataDurability.PERSISTENT,
             ),
         )
-        resp = server.get_ledger_entries([key])
-        entry_xdr = resp.entries[0].xdr
-        live_match = recorded in entry_xdr.encode().hex() or bytes.fromhex(recorded) in bytes.fromhex(
-            __import__("base64").b64decode(entry_xdr).hex())
-        print(f"live contract instance references recorded WASM: {live_match}")
-        ok &= bool(live_match)
+        import base64
+        for label, dep in (("v1", DEPLOYMENT), ("v2", DEPLOYMENT_V2)):
+            k = LedgerKey(
+                type=LedgerEntryType.CONTRACT_DATA,
+                contract_data=LedgerKeyContractData(
+                    contract=Address(dep["contract_id"]).to_xdr_sc_address(),
+                    key=SCVal(type=SCValType.SCV_LEDGER_KEY_CONTRACT_INSTANCE),
+                    durability=ContractDataDurability.PERSISTENT,
+                ),
+            )
+            resp = server.get_ledger_entries([k])
+            raw = base64.b64decode(resp.entries[0].xdr)
+            live_match = bytes.fromhex(dep["wasm_hash"]) in raw
+            print(f"live {label} instance references recorded WASM: {live_match}")
+            ok &= bool(live_match)
     except Exception as e:  # RPC shape drift should be reported, not hidden
         print(f"live instance check unavailable: {type(e).__name__}: {e}")
         ok = False

@@ -107,7 +107,7 @@
   <div><b>Rejected: cheap-unverified</b><p>6 XLM but wrong schema, stale 72h, no hash commitment.</p></div>
   <div><b>Selected: dataset-v1 seller</b><p>10 XLM, fresh 2h, required schema, SHA-256 commitment, ETA 15 min. Seller floor 9 XLM → accepts.</p></div>
   <div><b>Rejected: premium-slow</b><p>14 XLM over budget and ETA 180 min.</p></div></div>
-  <p style="color:var(--muted)"><b>Three verification layers:</b> 1) Soroban enforces roles, deadline, status and exact hash equality. 2) Buyer policy checks schema, freshness, ETA and recomputes SHA-256. 3) Signed verifier attestation is implemented in buyer policy; dataset truth beyond its checks still needs sampling, quorum, reputation or ZK — roadmap, not claimed.</p></section>
+  <p style="color:var(--muted)"><b>Three verification layers:</b> 1) Soroban enforces roles, deadline, status and exact hash equality. 2) Buyer policy checks schema, freshness, ETA and recomputes SHA-256. 3) Signed verifier attestation is verified <b>inside the v2 Soroban contract</b> (CBPEV5MN…Q54DXI): release before attestation and wrong-signer signatures are rejected on-chain. Single verifier, not quorum; dataset truth beyond its checks still needs sampling, quorum, reputation or ZK — roadmap, not claimed.</p></section>
 
   <section class="card scenario" aria-label="Judge Mode">
     <h3>Judge Mode — create your own escrow now (testnet)</h3>
@@ -147,7 +147,7 @@
       <div><b>Seller agents</b><p>See funded commitment before delivering work, instead of trusting an invoice.</p></div>
       <div><b>Agent marketplaces</b><p>Embed conditional settlement without building manual dispute operations for verifiable tasks.</p></div>
     </div>
-    <p style="color:var(--muted)">Why now: x402-style payment makes agents able to pay per request; ProofPay adds the missing condition — pay for a proven result, refund if it never arrives. Hash commitment plus signed verifier attestation (buyer-policy layer) are implemented; ZK is roadmap, not claimed.</p>
+    <p style="color:var(--muted)">Why now: x402-style payment makes agents able to pay per request; ProofPay adds the missing condition — pay for a proven result, refund if it never arrives. Hash commitment plus signed verifier attestation verified in-contract (v2) are implemented; ZK is roadmap, not claimed.</p>
   </section>
 
   <div class="grid">
@@ -215,8 +215,7 @@
 
   <footer>
     Honest scope: proof verification is hash-commitment based — the contract enforces that submitted
-    proof matches the hash committed at funding time. Signed-verifier attestation is implemented in the buyer policy layer
-    (scripts/verifier_attestation.py, judge-demo); ZK proofs are roadmap, not claimed. Testnet only; no mainnet deployment yet.
+    proof matches the hash committed at funding time. Signed-verifier attestation is verified in-contract on v2 (scripts/attested_demo.py); ZK proofs are roadmap, not claimed. Testnet only; no mainnet deployment yet.
     Run it yourself: <span class="mono">cargo test</span> ·
     <span class="mono">python scripts/verifier.py --escrow 0 --proof-text "…"</span> ·
     <span class="mono">python scripts/e2e_testnet.py</span>

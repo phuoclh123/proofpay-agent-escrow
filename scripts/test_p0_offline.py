@@ -16,7 +16,10 @@ from stellar_sdk import Keypair  # noqa: E402
 
 from sdk.proofpay import asset_sac_id, native_sac_id, proof_hash, sha256_hex  # noqa: E402
 from seller_api import SellerState, dataset_hash, serve  # noqa: E402
-from verifier_attestation import attest, check_dataset, verify_attestation  # noqa: E402
+from verifier_attestation import (  # noqa: E402
+    attest, attestation_message, check_dataset, sign_attestation,
+    terms_hash, verify_attestation,
+)
 
 
 def test_sdk_helpers():
@@ -72,8 +75,28 @@ def test_seller_api_http():
     print("seller API HTTP PASS (manifest hash == delivered dataset hash)")
 
 
+def test_v2_attestation_message():
+    verifier = Keypair.random()
+    terms = terms_hash("C" + "A" * 55, verifier.public_key, verifier.public_key,
+                       "C" + "B" * 55, 10_000_000, "ab" * 32, 1_900_000_000)
+    assert len(terms) == 32
+    sig = sign_attestation(verifier, 7, terms)
+    # Exact bytes the Soroban contract reconstructs and verifies.
+    assert attestation_message(7, terms) == (
+        b"proofpay-attestation/v2:" + (7).to_bytes(8, "big") + terms)
+    verifier.verify(attestation_message(7, terms), sig)
+    # Replay onto another escrow id must not verify.
+    try:
+        verifier.verify(attestation_message(8, terms), sig)
+        raise AssertionError("replay verified")
+    except Exception:
+        pass
+    print("v2 attestation message PASS (id-bound, replay rejected)")
+
+
 if __name__ == "__main__":
     test_sdk_helpers()
     test_attestation()
     test_seller_api_http()
+    test_v2_attestation_message()
     print("P0 OFFLINE TESTS PASS")
